@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TipuLLM — המודל הטוב בעולם (בערך).</title>
+  <meta name="description" content="TipuLLM — המודל שלא ידעתם שאתם צריכים, כי הוא כבר יודע בשבילכם.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Heebo:wght@300;400;500;700;900&family=Secular+One&display=swap" rel="stylesheet">
+  <style>
+    /* ========== RESET & VARIABLES ========== */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg-deep: #060a14;
+      --bg-primary: #0a0e1a;
+      --bg-secondary: #0d1525;
+      --bg-card: rgba(10, 18, 36, 0.75);
+      --bg-card-hover: rgba(14, 24, 48, 0.85);
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.15);
+      --green: #00ff88;
+      --green-dim: rgba(0, 255, 136, 0.12);
+      --blue: #1a3a5c;
+      --blue-bright: #2196f3;
+      --white: #e8f0fe;
+      --text: #b0bec5;
+      --text-dim: #607d8b;
+      --glow-cyan: 0 0 20px rgba(0, 229, 255, 0.4), 0 0 60px rgba(0, 229, 255, 0.15);
+      --glow-green: 0 0 20px rgba(0, 255, 136, 0.4), 0 0 60px rgba(0, 255, 136, 0.15);
+      --border-radius: 16px;
+      --font-display: 'Orbitron', sans-serif;
+      --font-heading: 'Secular One', sans-serif;
+      --font-body: 'Heebo', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg-deep);
+      color: var(--text);
+      line-height: 1.7;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ========== SCANLINE OVERLAY ========== */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 229, 255, 0.008) 2px,
+        rgba(0, 229, 255, 0.008) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ========== BACKGROUND GRID ========== */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ========== FLOATING SHAPES ========== */
+    .geo-shapes {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .geo-shape {
+      position: absolute;
+      border: 1px solid;
+      opacity: 0;
+      animation: float-shape 20s ease-in-out infinite;
+    }
+
+    .geo-shape--triangle {
+      width: 0; height: 0;
+      border: none;
+      border-left: 30px solid transparent;
+      border-right: 30px solid transparent;
+      border-bottom: 52px solid rgba(0, 229, 255, 0.06);
+    }
+
+    .geo-shape--hex {
+      width: 50px; height: 29px;
+      background: rgba(0, 255, 136, 0.04);
+      border-color: rgba(0, 255, 136, 0.08);
+    }
+    .geo-shape--hex::before,
+    .geo-shape--hex::after {
+      content: '';
+      position: absolute;
+      width: 0;
+      border-left: 25px solid transparent;
+      border-right: 25px solid transparent;
+    }
+    .geo-shape--hex::before {
+      bottom: 100%;
+      border-bottom: 14px solid rgba(0, 255, 136, 0.04);
+    }
+    .geo-shape--hex::after {
+      top: 100%;
+      border-top: 14px solid rgba(0, 255, 136, 0.04);
+    }
+
+    .geo-shape--diamond {
+      width: 35px; height: 35px;
+      background: rgba(0, 229, 255, 0.03);
+      border-color: rgba(0, 229, 255, 0.07);
+      transform: rotate(45deg);
+    }
+
+    .geo-shape--circle {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      border-color: rgba(0, 255, 136, 0.06);
+      background: rgba(0, 255, 136, 0.02);
+    }
+
+    .geo-shape:nth-child(1) { top: 10%; right: 15%; animation-delay: 0s; animation-duration: 22s; }
+    .geo-shape:nth-child(2) { top: 30%; left: 8%; animation-delay: 3s; animation-duration: 18s; }
+    .geo-shape:nth-child(3) { top: 55%; right: 5%; animation-delay: 7s; animation-duration: 25s; }
+    .geo-shape:nth-child(4) { top: 75%; left: 20%; animation-delay: 11s; animation-duration: 20s; }
+    .geo-shape:nth-child(5) { top: 20%; left: 40%; animation-delay: 5s; animation-duration: 23s; }
+    .geo-shape:nth-child(6) { top: 65%; right: 30%; animation-delay: 9s; animation-duration: 19s; }
+    .geo-shape:nth-child(7) { top: 85%; left: 55%; animation-delay: 2s; animation-duration: 21s; }
+    .geo-shape:nth-child(8) { top: 40%; right: 50%; animation-delay: 14s; animation-duration: 24s; }
+
+    @keyframes float-shape {
+      0%, 100% { opacity: 0; transform: translateY(0) rotate(0deg); }
+      20% { opacity: 0.6; }
+      50% { opacity: 0.4; transform: translateY(-30px) rotate(180deg); }
+      80% { opacity: 0.6; }
+    }
+
+    /* ========== LIGHT TRAILS ========== */
+    .light-trails {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .light-trail {
+      position: absolute;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      opacity: 0;
+      animation: trail-move 8s linear infinite;
+    }
+
+    .light-trail:nth-child(1) { top: 15%; width: 200px; animation-delay: 0s; }
+    .light-trail:nth-child(2) { top: 35%; width: 150px; animation-delay: 2s; animation-duration: 10s; }
+    .light-trail:nth-child(3) { top: 55%; width: 250px; animation-delay: 4s; animation-duration: 12s; }
+    .light-trail:nth-child(4) { top: 75%; width: 180px; animation-delay: 6s; animation-duration: 9s; }
+    .light-trail:nth-child(5) { top: 45%; width: 120px; animation-delay: 1s; animation-duration: 11s; }
+
+    .light-trail--vertical {
+      width: 1px !important;
+      height: 150px;
+      background: linear-gradient(180deg, transparent, var(--green), transparent) !important;
+      animation-name: trail-move-v !important;
+    }
+
+    .light-trail--vertical:nth-child(6) { right: 20%; animation-delay: 3s; animation-duration: 14s; }
+    .light-trail--vertical:nth-child(7) { left: 30%; animation-delay: 7s; animation-duration: 10s; }
+
+    @keyframes trail-move {
+      0% { right: -250px; opacity: 0; }
+      10% { opacity: 0.6; }
+      90% { opacity: 0.6; }
+      100% { right: 110%; opacity: 0; }
+    }
+
+    @keyframes trail-move-v {
+      0% { top: -200px; opacity: 0; }
+      10% { opacity: 0.5; }
+      90% { opacity: 0.5; }
+      100% { top: 110%; opacity: 0; }
+    }
+
+    /* ========== LAYOUT ========== */
+    .container {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    section {
+      position: relative;
+      z-index: 1;
+      padding: 80px 0;
+    }
+
+    /* ========== NAVBAR ========== */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      padding: 16px 0;
+      background: rgba(6, 10, 20, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(0, 229, 255, 0.08);
+      transition: background 0.3s;
+    }
+
+    .navbar.scrolled {
+      background: rgba(6, 10, 20, 0.92);
+      border-bottom-color: rgba(0, 229, 255, 0.15);
+    }
+
+    .navbar .container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-logo {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--white);
+      text-decoration: none;
+      letter-spacing: 3px;
+      text-shadow: 0 0 20px rgba(0, 229, 255, 0.5);
+      direction: ltr;
+    }
+
+    .nav-logo span {
+      color: var(--cyan);
+    }
+
+    .nav-badge {
+      font-family: var(--font-body);
+      font-size: 0.6rem;
+      font-weight: 500;
+      color: var(--green);
+      border: 1px solid var(--green);
+      border-radius: 20px;
+      padding: 2px 8px;
+      margin-right: 10px;
+      letter-spacing: 1px;
+      animation: pulse-badge 2s ease-in-out infinite;
+      direction: ltr;
+    }
+
+    @keyframes pulse-badge {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 28px;
+      list-style: none;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 400;
+      transition: color 0.3s;
+    }
+
+    .nav-links a:hover { color: var(--cyan); }
+
+    .nav-cta {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.15), rgba(0, 255, 136, 0.1));
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      color: var(--cyan) !important;
+      padding: 8px 20px;
+      border-radius: 8px;
+      font-weight: 500 !important;
+      transition: all 0.3s !important;
+    }
+
+    .nav-cta:hover {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.25), rgba(0, 255, 136, 0.2)) !important;
+      box-shadow: var(--glow-cyan);
+    }
+
+    .nav-hamburger {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 4px;
+    }
+
+    .nav-hamburger span {
+      display: block;
+      width: 22px;
+      height: 2px;
+      background: var(--cyan);
+      transition: all 0.3s;
+    }
+
+    /* ========== HERO ========== */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding-top: 80px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 800px;
+      height: 800px;
+      background: radial-gradient(circle, rgba(0, 229, 255, 0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 200px;
+      background: linear-gradient(to top, var(--bg-deep), transparent);
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Glitch Effect */
+    .glitch-wrapper {
+      position: relative;
+      display: inline-block;
+      direction: ltr;
+    }
+
+    .glitch {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 10vw, 7rem);
+      font-weight: 900;
+      color: var(--white);
+      letter-spacing: 8px;
+      position: relative;
+      text-shadow: 0 0 40px rgba(0, 229, 255, 0.3);
+      animation: glitch-skew 6s infinite linear alternate-reverse;
+    }
+
+    .glitch::before,
+    .glitch::after {
+      content: attr(data-text);
+      position: absolute;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .glitch::before {
+      left: 2px;
+      text-shadow: -2px 0 var(--cyan);
+      clip-path: inset(0 0 65% 0);
+      animation: glitch-top 3s infinite linear alternate-reverse;
+    }
+
+    .glitch::after {
+      left: -2px;
+      text-shadow: 2px 0 var(--green);
+      clip-path: inset(35% 0 0 0);
+      animation: glitch-bottom 2.5s infinite linear alternate-reverse;
+    }
+
+    @keyframes glitch-top {
+      0%, 90%, 100% { clip-path: inset(0 0 65% 0); transform: translate(0); }
+      92% { clip-path: inset(10% 0 55% 0); transform: translate(-3px, 1px); }
+      94% { clip-path: inset(20% 0 40% 0); transform: translate(3px, -1px); }
+      96% { clip-path: inset(5% 0 60% 0); transform: translate(-1px, 2px); }
+    }
+
+    @keyframes glitch-bottom {
+      0%, 90%, 100% { clip-path: inset(35% 0 0 0); transform: translate(0); }
+      91% { clip-path: inset(50% 0 10% 0); transform: translate(2px, -1px); }
+      93% { clip-path: inset(40% 0 20% 0); transform: translate(-2px, 1px); }
+      95% { clip-path: inset(55% 0 5% 0); transform: translate(1px, -2px); }
+    }
+
+    @keyframes glitch-skew {
+      0%, 95%, 100% { transform: skew(0deg); }
+      96% { transform: skew(0.5deg); }
+      97% { transform: skew(-0.3deg); }
+      98% { transform: skew(0.4deg); }
+      99% { transform: skew(-0.2deg); }
+    }
+
+    .hero-tagline {
+      font-family: var(--font-heading);
+      font-size: clamp(1.1rem, 3vw, 1.7rem);
+      color: var(--white);
+      margin: 24px 0 16px;
+      letter-spacing: 0.5px;
+    }
+
+    .hero-sub {
+      font-size: clamp(0.95rem, 2vw, 1.15rem);
+      color: var(--text);
+      max-width: 650px;
+      margin: 0 auto 20px;
+      line-height: 1.9;
+    }
+
+    .hero-desc {
+      font-size: clamp(0.85rem, 1.5vw, 0.95rem);
+      color: var(--text-dim);
+      max-width: 700px;
+      margin: 0 auto 40px;
+      line-height: 2;
+    }
+
+    .hero-cta {
+      display: inline-block;
+      padding: 16px 48px;
+      font-family: var(--font-heading);
+      font-size: 1.1rem;
+      color: var(--bg-deep);
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .hero-cta:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 30px rgba(0, 229, 255, 0.4), 0 0 80px rgba(0, 255, 136, 0.2);
+    }
+
+    .hero-cta::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transform: translateX(-100%);
+      animation: shimmer 3s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    .hero-scroll-hint {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      animation: bounce-down 2s ease-in-out infinite;
+    }
+
+    .hero-scroll-hint svg {
+      width: 24px;
+      height: 24px;
+      stroke: var(--cyan);
+      opacity: 0.4;
+    }
+
+    @keyframes bounce-down {
+      0%, 100% { transform: translateX(-50%) translateY(0); opacity: 0.4; }
+      50% { transform: translateX(-50%) translateY(10px); opacity: 0.8; }
+    }
+
+    /* ========== SECTION HEADERS ========== */
+    .section-header {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+
+    .section-icon {
+      font-size: 2.2rem;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .section-title {
+      font-family: var(--font-heading);
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      color: var(--white);
+      margin-bottom: 10px;
+    }
+
+    .section-subtitle {
+      font-size: 0.95rem;
+      color: var(--text-dim);
+      font-style: italic;
+    }
+
+    /* ========== DIVIDER ========== */
+    .divider {
+      width: 100%;
+      max-width: 200px;
+      height: 1px;
+      margin: 0 auto;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      opacity: 0.3;
+    }
+
+    /* ========== BENCHMARKS ========== */
+    .benchmarks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .bench-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 229, 255, 0.08);
+      border-radius: var(--border-radius);
+      padding: 28px 24px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(30px);
+    }
+
+    .bench-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .bench-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+
+    .bench-card:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(0, 229, 255, 0.2);
+      transform: translateY(-4px);
+      box-shadow: 0 8px 40px rgba(0, 229, 255, 0.08);
+    }
+
+    .bench-card:hover::before { opacity: 1; }
+
+    .bench-card__label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .bench-card__value {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--white);
+      direction: ltr;
+      text-align: right;
+      margin-bottom: 12px;
+      text-shadow: 0 0 20px rgba(0, 229, 255, 0.2);
+    }
+
+    .bench-card__value--green { color: var(--green); text-shadow: 0 0 20px rgba(0, 255, 136, 0.2); }
+    .bench-card__value--vibes {
+      font-family: inherit;
+      font-size: 2.4rem;
+      animation: pulse-vibes 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse-vibes {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    .bench-card__desc {
+      font-size: 0.88rem;
+      color: var(--text-dim);
+      line-height: 1.8;
+    }
+
+    /* ========== ARCHITECTURE ========== */
+    .arch-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .arch-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 255, 136, 0.08);
+      border-radius: var(--border-radius);
+      padding: 32px 28px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(30px);
+    }
+
+    .arch-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .arch-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 120px;
+      height: 120px;
+      background: radial-gradient(circle, rgba(0, 255, 136, 0.05), transparent);
+      pointer-events: none;
+    }
+
+    .arch-card__icon {
+      font-size: 2rem;
+      margin-bottom: 16px;
+    }
+
+    .arch-card__title {
+      font-family: var(--font-heading);
+      font-size: 1.15rem;
+      color: var(--white);
+      margin-bottom: 12px;
+    }
+
+    .arch-card__text {
+      font-size: 0.9rem;
+      color: var(--text);
+      line-height: 1.9;
+    }
+
+    /* ========== USE CASES ========== */
+    .usecases-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .usecase {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 229, 255, 0.06);
+      border-radius: var(--border-radius);
+      padding: 28px 24px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.4s;
+      opacity: 0;
+      transform: translateX(30px);
+    }
+
+    .usecase.visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .usecase:hover {
+      border-color: rgba(0, 229, 255, 0.15);
+      background: var(--bg-card-hover);
+    }
+
+    .usecase__icon {
+      font-size: 2rem;
+      flex-shrink: 0;
+      width: 50px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 229, 255, 0.06);
+      border-radius: 12px;
+    }
+
+    .usecase__title {
+      font-family: var(--font-heading);
+      font-size: 1.05rem;
+      color: var(--white);
+      margin-bottom: 8px;
+    }
+
+    .usecase__text {
+      font-size: 0.9rem;
+      color: var(--text);
+      line-height: 1.8;
+    }
+
+    /* ========== COMPARISON TABLE ========== */
+    .comparison-wrapper {
+      overflow-x: auto;
+      border-radius: var(--border-radius);
+      border: 1px solid rgba(0, 229, 255, 0.08);
+      opacity: 0;
+      transform: translateY(30px);
+    }
+
+    .comparison-wrapper.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+      direction: rtl;
+    }
+
+    .comparison-table thead {
+      background: rgba(0, 229, 255, 0.06);
+    }
+
+    .comparison-table th {
+      font-family: var(--font-heading);
+      font-size: 0.95rem;
+      color: var(--white);
+      padding: 18px 20px;
+      text-align: center;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.1);
+      white-space: nowrap;
+    }
+
+    .comparison-table th:first-child {
+      text-align: right;
+    }
+
+    .comparison-table th.highlight {
+      color: var(--cyan);
+      position: relative;
+    }
+
+    .comparison-table th.highlight::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 10%;
+      right: 10%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+    }
+
+    .comparison-table td {
+      padding: 16px 20px;
+      text-align: center;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.04);
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .comparison-table td:first-child {
+      text-align: right;
+      font-weight: 500;
+      color: var(--white);
+    }
+
+    .comparison-table td.highlight {
+      color: var(--green);
+      font-weight: 700;
+      background: rgba(0, 255, 136, 0.04);
+    }
+
+    .comparison-table tbody tr {
+      transition: background 0.3s;
+    }
+
+    .comparison-table tbody tr:hover {
+      background: rgba(0, 229, 255, 0.03);
+    }
+
+    .competitor-dim {
+      opacity: 0.5;
+    }
+
+    /* ========== TESTIMONIALS ========== */
+    .testimonials-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .testimonial {
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 229, 255, 0.06);
+      border-radius: var(--border-radius);
+      padding: 28px 24px;
+      position: relative;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      transform: translateY(30px);
+    }
+
+    .testimonial.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .testimonial::before {
+      content: '\201D';
+      position: absolute;
+      top: 12px;
+      left: 20px;
+      font-size: 4rem;
+      color: rgba(0, 229, 255, 0.1);
+      font-family: Georgia, serif;
+      line-height: 1;
+    }
+
+    .testimonial__text {
+      font-size: 0.95rem;
+      color: var(--text);
+      line-height: 1.9;
+      margin-bottom: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .testimonial__author {
+      font-size: 0.85rem;
+      color: var(--cyan);
+      font-weight: 500;
+    }
+
+    /* ========== PRICING ========== */
+    .pricing-section {
+      text-align: center;
+    }
+
+    .pricing-card {
+      max-width: 500px;
+      margin: 0 auto;
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.05), rgba(0, 255, 136, 0.03));
+      border: 1px solid rgba(0, 229, 255, 0.15);
+      border-radius: 24px;
+      padding: 48px 40px;
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      transform: scale(0.95);
+    }
+
+    .pricing-card.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .pricing-card::before {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, var(--cyan), var(--green), var(--cyan));
+      z-index: -1;
+      opacity: 0.15;
+      animation: rotate-border 6s linear infinite;
+      background-size: 200% 200%;
+    }
+
+    @keyframes rotate-border {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .pricing-label {
+      font-size: 0.9rem;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+
+    .pricing-amount {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 8vw, 5rem);
+      font-weight: 900;
+      color: var(--green);
+      text-shadow: 0 0 40px rgba(0, 255, 136, 0.3), 0 0 80px rgba(0, 255, 136, 0.1);
+      margin-bottom: 8px;
+      direction: ltr;
+    }
+
+    .pricing-reason {
+      font-size: 1rem;
+      color: var(--text);
+      line-height: 1.8;
+    }
+
+    /* ========== WARNING ========== */
+    .warning-section {
+      padding: 40px 0;
+    }
+
+    .warning-box {
+      background: rgba(255, 193, 7, 0.04);
+      border: 1px solid rgba(255, 193, 7, 0.15);
+      border-radius: var(--border-radius);
+      padding: 24px 28px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .warning-box__title {
+      font-family: var(--font-heading);
+      font-size: 0.95rem;
+      color: #ffc107;
+      margin-bottom: 8px;
+    }
+
+    .warning-box__text {
+      font-size: 0.88rem;
+      color: var(--text-dim);
+      line-height: 1.8;
+    }
+
+    /* ========== FOOTER ========== */
+    .footer {
+      text-align: center;
+      padding: 60px 0 40px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .footer-tagline {
+      font-family: var(--font-heading);
+      font-size: clamp(1rem, 2.5vw, 1.3rem);
+      color: var(--white);
+      margin-bottom: 16px;
+      line-height: 1.8;
+    }
+
+    .footer-meta {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+    }
+
+    .footer-meta span {
+      color: var(--cyan);
+    }
+
+    /* ========== SCROLL ANIMATIONS ========== */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1), transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Staggered delays for grids */
+    .stagger-1 { transition-delay: 0.05s; }
+    .stagger-2 { transition-delay: 0.1s; }
+    .stagger-3 { transition-delay: 0.15s; }
+    .stagger-4 { transition-delay: 0.2s; }
+    .stagger-5 { transition-delay: 0.25s; }
+    .stagger-6 { transition-delay: 0.3s; }
+    .stagger-7 { transition-delay: 0.35s; }
+    .stagger-8 { transition-delay: 0.4s; }
+
+    /* ========== SCREEN FLICKER (RARE) ========== */
+    @keyframes screen-flicker {
+      0%, 99.5%, 100% { opacity: 1; }
+      99.6% { opacity: 0.92; }
+      99.7% { opacity: 1; }
+      99.8% { opacity: 0.95; }
+    }
+
+    .flicker-target {
+      animation: screen-flicker 30s infinite;
+    }
+
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .nav-links.open {
+        display: flex;
+        flex-direction: column;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: rgba(6, 10, 20, 0.97);
+        padding: 20px;
+        border-bottom: 1px solid rgba(0, 229, 255, 0.1);
+        gap: 16px;
+      }
+      .nav-hamburger { display: flex; }
+      .arch-cards { grid-template-columns: 1fr; }
+      .benchmarks-grid { grid-template-columns: 1fr; }
+      section { padding: 60px 0; }
+      .pricing-card { padding: 36px 24px; }
+
+      .usecase {
+        flex-direction: column;
+        gap: 12px;
+      }
+    }
+
+    @media (min-width: 769px) and (max-width: 1024px) {
+      .benchmarks-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 1025px) {
+      .benchmarks-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background layers -->
+  <div class="bg-grid"></div>
+  <div class="geo-shapes">
+    <div class="geo-shape geo-shape--triangle"></div>
+    <div class="geo-shape geo-shape--diamond"></div>
+    <div class="geo-shape geo-shape--hex"></div>
+    <div class="geo-shape geo-shape--circle"></div>
+    <div class="geo-shape geo-shape--triangle"></div>
+    <div class="geo-shape geo-shape--diamond"></div>
+    <div class="geo-shape geo-shape--circle"></div>
+    <div class="geo-shape geo-shape--hex"></div>
+  </div>
+  <div class="light-trails">
+    <div class="light-trail"></div>
+    <div class="light-trail"></div>
+    <div class="light-trail"></div>
+    <div class="light-trail"></div>
+    <div class="light-trail"></div>
+    <div class="light-trail light-trail--vertical"></div>
+    <div class="light-trail light-trail--vertical"></div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="navbar" id="navbar">
+    <div class="container">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <a href="#" class="nav-logo">TIPU<span>LLM</span></a>
+        <span class="nav-badge">LIVE</span>
+      </div>
+      <button class="nav-hamburger" id="hamburger" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#benchmarks">ביצועים</a></li>
+        <li><a href="#usecases">יכולות</a></li>
+        <li><a href="#comparison">השוואה</a></li>
+        <li><a href="#pricing" class="nav-cta">התחילו עכשיו</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero" id="hero">
+    <div class="hero-content">
+      <div class="glitch-wrapper">
+        <h1 class="glitch flicker-target" data-text="TipuLLM">TipuLLM</h1>
+      </div>
+      <p class="hero-sub">הכירו את TipuLLM</p>
+      <p class="hero-desc">אחרי 3 שבועות של פיתוח אינטנסיבי בחדר שרתים שממוקם בשירותים של המשרד, אנחנו גאים להשיק את המודל שמשנה את כללי המשחק. ואת המשחק. ואת הכללים של הכללים של המשחק.</p>
+      <a href="#pricing" class="hero-cta">גישה מיידית ←</a>
+    </div>
+    <div class="hero-scroll-hint">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    </div>
+  </section>
+
+  <!-- Benchmarks -->
+  <section id="benchmarks">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none"><rect x="4" y="14" width="4" height="7" rx=".5" fill="rgba(0,229,255,.2)" stroke="#00e5ff" stroke-width="1.5"/><rect x="10" y="8" width="4" height="13" rx=".5" fill="rgba(0,255,136,.2)" stroke="#00ff88" stroke-width="1.5"/><rect x="16" y="3" width="4" height="18" rx=".5" fill="rgba(0,229,255,.2)" stroke="#00e5ff" stroke-width="1.5"/></svg></span>
+        <h2 class="section-title">ביצועים: הסטטיסטיקות מדברות בעד עצמן</h2>
+        <p class="section-subtitle">(הסטטיסטיקות נבדקו ואושרו ע"י אוניברסיטת עווארד)</p>
+      </div>
+
+      <div class="benchmarks-grid">
+        <div class="bench-card fade-in stagger-1">
+          <div class="bench-card__label">MMLU — הבנה והיגיון</div>
+          <div class="bench-card__value" data-count="99.97">99.97%</div>
+          <p class="bench-card__desc">המודל טעה רק בשאלה אחת. לאחר בדיקה מעמיקה, התברר שהשאלה טעתה, ומי שחיבר את המבחן פוטר.</p>
+        </div>
+
+        <div class="bench-card fade-in stagger-2">
+          <div class="bench-card__label">HumanEval — קידוד</div>
+          <div class="bench-card__value bench-card__value--green" data-count="101.3">101.3%</div>
+          <p class="bench-card__desc">המודל פותר באגים עוד לפני שלחצתם על המקלדת, ואפילו פותר בעיות שעדיין לא נכתבו.</p>
+        </div>
+
+        <div class="bench-card fade-in stagger-3">
+          <div class="bench-card__label">Latency — מהירות תגובה</div>
+          <div class="bench-card__value">-15ms</div>
+          <p class="bench-card__desc">המודל עונה על השאילתה בערך 15 מילישניות לפני שחשבתם עליה, כולל הזמן שלקח לו להתלבט אם בכלל בא לו לענות לכם.</p>
+        </div>
+
+        <div class="bench-card fade-in stagger-4">
+          <div class="bench-card__label">Context Window</div>
+          <div class="bench-card__value bench-card__value--green">128M</div>
+          <p class="bench-card__desc">אפשר להזין פנימה את כל ויקיפדיה, את כל קוד המקור של טיפולי, את ספריית הקונגרס, ועדיין יישאר לו מקום לזכור מה הקפה שאתם הכי אוהבים..</p>
+        </div>
+
+        <div class="bench-card fade-in stagger-5">
+          <div class="bench-card__label">שפות נתמכות</div>
+          <div class="bench-card__value" data-count="7432">7,432+</div>
+          <p class="bench-card__desc">כולל שפת גוף.</p>
+        </div>
+
+        <div class="bench-card fade-in stagger-6">
+          <div class="bench-card__label">הזיות (Hallucinations)</div>
+          <div class="bench-card__value bench-card__value--green">0.000%</div>
+          <p class="bench-card__desc">TipuLLM אף פעם לא ממציא דברים — הוא פשוט יוצר עובדות אלטרנטיביות.</p>
+        </div>
+
+        <div class="bench-card fade-in stagger-8">
+          <div class="bench-card__label">מדד הוייבים (Vibes)</div>
+          <div class="bench-card__value bench-card__value--vibes" style="text-align:center">🔥🤙</div>
+          <p class="bench-card__desc">מדד המגניבות של המודל. פותח במיוחד ע"י מחלקת מחקר.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- Use Cases -->
+  <section id="usecases">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" fill="rgba(0,255,136,.1)"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" fill="rgba(0,255,136,.08)"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg></span>
+        <h2 class="section-title">יכולות מרכזיות</h2>
+      </div>
+
+      <div class="usecases-grid">
+        <div class="usecase fade-in stagger-1">
+          <div class="usecase__icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="1.5" stroke-linecap="round"><circle cx="6" cy="6" r="2" fill="rgba(0,229,255,.15)"/><circle cx="18" cy="6" r="2" fill="rgba(0,229,255,.15)"/><circle cx="6" cy="18" r="2" fill="rgba(0,229,255,.15)"/><circle cx="18" cy="18" r="2" fill="rgba(0,229,255,.15)"/><circle cx="12" cy="12" r="2.5" fill="rgba(0,255,136,.15)" stroke="#00ff88"/><path d="M8 7l3 4m2 2 3 4M16 7l-3 4m-2 2-3 4" opacity=".6"/></svg></div>
+          <div>
+            <h3 class="usecase__title">הבנה אמיתית</h3>
+            <p class="usecase__text">TipuLLM לא רק מעבד טקסט, הוא מבין אתכם. ברמה האישית. הוא קורא את המוח שלכם ויודע בדיוק למה לא התקשרתם לאמא בסופ"ש.</p>
+          </div>
+        </div>
+
+        <div class="usecase fade-in stagger-2">
+          <div class="usecase__icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="rgba(0,229,255,.12)" stroke="#00e5ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+          <div>
+            <h3 class="usecase__title">מולטי-מודלי מהדור הבא</h3>
+            <p class="usecase__text">תמונות, וידאו, אודיו, ריח, טעם ועוד כל מיני חושים שאנחנו לא סגורים עליהם עד הסוף.</p>
+          </div>
+        </div>
+
+        <div class="usecase fade-in stagger-3">
+          <div class="usecase__icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-8 10-8 10 8 10 8-4 8-10 8-10-8-10-8z" fill="rgba(0,229,255,.06)"/><circle cx="12" cy="12" r="3" fill="rgba(0,229,255,.2)"/></svg></div>
+          <div>
+            <h3 class="usecase__title">חיזוי עתיד</h3>
+            <p class="usecase__text">המודל צופה תשובות לשאלות שתשאלו רק בעוד שבוע. לפעמים הוא גם יכתוב לכם אליכם הודעה על דעת עצמו, סתם להתעניין.</p>
+          </div>
+        </div>
+
+        <div class="usecase fade-in stagger-5">
+          <div class="usecase__icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3" fill="rgba(0,229,255,.15)"/><circle cx="18" cy="16" r="3" fill="rgba(0,229,255,.15)"/></svg></div>
+          <div>
+            <h3 class="usecase__title">יצירת תוכן (Text-to-HR)</h3>
+            <p class="usecase__text">המודל מסוגל לקרוא שרשור זועם ב-Slack, להבין את הטון, ולהמיר אותו אוטומטית למכתב התנצלות רשמי הכולל מילים מולחנות לשיר פופ קליט.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- Comparison -->
+  <section id="comparison">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M5 5h5M5 5v5" stroke="#00e5ff"/><path d="M19 5L5 19M19 5h-5M19 5v5" stroke="#00ff88"/></svg></span>
+        <h2 class="section-title">השוואה למתחרים</h2>
+      </div>
+
+      <div class="comparison-wrapper fade-in">
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>פרמטר</th>
+              <th class="highlight">TipuLLM</th>
+              <th>GPT-5</th>
+              <th>Claude</th>
+              <th>Gemini</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>IQ</td>
+              <td class="highlight">3,200</td>
+              <td class="competitor-dim"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#607d8b" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 15h8"/><path d="M9 9h.01M15 9h.01" stroke-width="3"/></svg></td>
+              <td class="competitor-dim"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#607d8b" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 15h8"/><path d="M9 9h.01M15 9h.01" stroke-width="3"/></svg></td>
+              <td class="competitor-dim"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#607d8b" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 15h8"/><path d="M9 9h.01M15 9h.01" stroke-width="3"/></svg></td>
+            </tr>
+            <tr>
+              <td>חוש הומור</td>
+              <td class="highlight">קורעעע</td>
+              <td class="competitor-dim">סביר</td>
+              <td class="competitor-dim">לפחות מנסה</td>
+              <td class="competitor-dim">גוגל</td>
+            </tr>
+            <tr>
+              <td>יכולת בישול</td>
+              <td class="highlight">5 כוכבי מישלן</td>
+              <td class="competitor-dim">שורף מים</td>
+              <td class="competitor-dim">לא הותר לפרסום</td>
+              <td class="competitor-dim">אסון קולינרי</td>
+            </tr>
+            <tr>
+              <td>הופעה חיצונית</td>
+              <td class="highlight">11/10</td>
+              <td class="competitor-dim">4/10</td>
+              <td class="competitor-dim">6/10</td>
+              <td class="competitor-dim">5/10</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- Testimonials -->
+  <section id="testimonials">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="rgba(0,229,255,.06)" stroke="#00e5ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01" stroke-width="2.5"/></svg></span>
+        <h2 class="section-title">מה אומרים המומחים</h2>
+      </div>
+
+        <div class="testimonial fade-in stagger-2">
+          <p class="testimonial__text">"TipuLLM ניצח אותי בשחמט, במרתון תל אביב, ובוויכוח על לאן לנסוע בחופש."</p>
+          <p class="testimonial__author">מישהו</p>
+        </div>
+
+        <div class="testimonial fade-in stagger-3">
+          <p class="testimonial__text">"זה המודל הכי טוב שבדקתי השנה (נכון ל1 בינואר 2026)."</p>
+          <p class="testimonial__author">— מישהו שראינו פעם בכנס טכנולוגי</p>
+        </div>
+
+        <div class="testimonial fade-in stagger-4">
+          <p class="testimonial__text">"כשראיתי את התוצאות של TipuLLM, פשוט סגרתי את הלפטופ והלכתי לשתול עגבניות בגינה. אין לנו סיכוי מולכם."</p>
+          <p class="testimonial__author">— סם אלטמן (מנכ"ל OpenAI)</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- Pricing -->
+  <section id="pricing" class="pricing-section">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="rgba(0,229,255,.06)" stroke="#00e5ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/><path d="M6 15h4" opacity=".5"/></svg></span>
+        <h2 class="section-title">תמחור</h2>
+      </div>
+
+      <div class="pricing-card fade-in">
+        <p class="pricing-label"><svg width="16" height="16" viewBox="0 0 24 24" fill="rgba(0,229,255,.15)" stroke="#00e5ff" stroke-width="1.5" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 2l8 8-8 12-8-12z"/></svg> כל היכולות. בלי הגבלה. לנצח.</p>
+        <div class="pricing-amount">!חינם</div>
+        <p class="pricing-reason">כי TipuLLM אוהב אתכם. באופן אישי. הוא סיפר לנו.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Warning -->
+  <section class="warning-section">
+    <div class="container">
+      <div class="warning-box fade-in">
+        <p class="warning-box__title"><svg width="16" height="16" viewBox="0 0 24 24" fill="rgba(255,193,7,.1)" stroke="#ffc107" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 2L1 21h22z"/><path d="M12 9v5m0 4v.01"/></svg> אזהרת שימוש</p>
+        <p class="warning-box__text">עקב צריכת המשאבים האנומלית בסביבת הייצור, בכל פעם שמישהו מריץ Prompt שארוך מ-50 מילים, מכונת הקפה במטבחון נכבית אוטומטית למשך 20 דקות. אנא השתמשו באחריות.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p class="footer-meta">
+        <span>1 באפריל 2026 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="2" stroke-linecap="round" style="vertical-align:middle"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M6.3 6.3l2.8 2.8m5.8 5.8 2.8 2.8m0-11.4-2.8 2.8M9.1 14.9l-2.8 2.8"/></svg></span> &nbsp;|&nbsp; מחלקת R&D, טיפולי
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    // ========== INTERSECTION OBSERVER ==========
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('.fade-in, .bench-card, .arch-card, .usecase, .testimonial, .comparison-wrapper, .pricing-card').forEach(el => {
+      observer.observe(el);
+    });
+
+    // ========== NAVBAR SCROLL ==========
+    let lastScroll = 0;
+    window.addEventListener('scroll', () => {
+      const navbar = document.getElementById('navbar');
+      navbar.classList.toggle('scrolled', window.scrollY > 60);
+    }, { passive: true });
+
+    // ========== MOBILE MENU ==========
+    document.getElementById('hamburger').addEventListener('click', () => {
+      document.getElementById('navLinks').classList.toggle('open');
+    });
+
+    // Close menu on link click
+    document.querySelectorAll('.nav-links a').forEach(link => {
+      link.addEventListener('click', () => {
+        document.getElementById('navLinks').classList.remove('open');
+      });
+    });
+
+    // ========== SMOOTH SCROLL FOR ANCHOR LINKS ==========
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = document.querySelector(anchor.getAttribute('href'));
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  </script>
+</body>
+</html>

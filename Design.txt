@@ -1,0 +1,5 @@
+A highly detailed UI/UX mobile-first design landing page for a futuristic and revolutionary AI model named "TipuLLM".
+The design style is modern, sleek, and high-tech corporate.
+The overall aesthetic must be modern, corporate yet slightly chaotic upon close inspection.
+We'll be using sharp light trails, geometric patterns in dark blue and cyan, and a glossy, professional-looking UI.
+The colour palette is green, dark blue, cyan and whit. The design should be dark-themed.
